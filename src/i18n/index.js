@@ -50,7 +50,7 @@ i18next.use(LanguageDetector).init({
   // and those never interpolate user input.
   interpolation: { escapeValue: false },
   detection: {
-    // No querystring: game.js forwards location.search to the engine.
+    // No querystring: game/launch.js forwards location.search to the engine.
     order: ["localStorage", "navigator"],
     lookupLocalStorage: "vc-lang",
     caches: ["localStorage"],
@@ -104,12 +104,8 @@ export function changeLanguage(code) {
   return i18next.changeLanguage(code);
 }
 
-// The legacy scripts in public/ are not modules; they reach i18n through
-// these globals. They listen for "vc:languagechange" to redraw their lists.
+// The saves and skins panels listen for "vc:languagechange" to redraw.
 i18next.on("languageChanged", () => {
   applyTranslations();
   window.dispatchEvent(new Event("vc:languagechange"));
 });
-
-window.t = t;
-window.vcI18n = { t, setText, setRawText, currentLanguage };

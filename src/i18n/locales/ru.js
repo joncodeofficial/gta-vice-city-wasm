@@ -146,7 +146,6 @@ export default {
   },
   config: {
     cheats: "Читы (F3)",
-    fullscreen: "Полноэкранный режим",
     maxFps: "Макс. FPS:",
     unlimited: "(0 = без ограничения)",
   },

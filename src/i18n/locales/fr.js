@@ -146,7 +146,6 @@ export default {
   },
   config: {
     cheats: "Codes de triche (F3)",
-    fullscreen: "Plein écran",
     maxFps: "FPS max :",
     unlimited: "(0 = illimité)",
   },

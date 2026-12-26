@@ -146,7 +146,6 @@ export default {
   },
   config: {
     cheats: "Trucos (F3)",
-    fullscreen: "Pantalla completa",
     maxFps: "FPS máximos:",
     unlimited: "(0 = sin límite)",
   },

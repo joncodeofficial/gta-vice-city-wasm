@@ -442,7 +442,7 @@ function setTransformOriginToCenter(element) {
 const DEFAULT_BUTTON_COUNT = 18;
 const DEFAULT_AXIS_COUNT = 4;
 
-class GamepadEmulator {
+export class GamepadEmulator {
 	constructor(buttonPressThreshold) {
 		definePublicProperty(this, "getNativeGamepads");
 		definePublicProperty(this, "buttonPressThreshold", 0.1);

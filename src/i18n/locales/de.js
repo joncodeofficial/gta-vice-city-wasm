@@ -146,7 +146,6 @@ export default {
   },
   config: {
     cheats: "Cheats (F3)",
-    fullscreen: "Vollbild",
     maxFps: "Max. FPS:",
     unlimited: "(0 = unbegrenzt)",
   },

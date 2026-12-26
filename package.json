@@ -6,9 +6,13 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "prepare": "husky"
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "husky": "^9.1.7",
     "vite": "^8.0.1"
   },
   "packageManager": "pnpm@10.8.1",
@@ -16,5 +20,10 @@
     "@breezystack/lamejs": "1.2.7",
     "i18next": "^26.4.3",
     "i18next-browser-languagedetector": "^8.2.1"
+  },
+  "commitlint": {
+    "extends": [
+      "@commitlint/config-conventional"
+    ]
   }
 }
