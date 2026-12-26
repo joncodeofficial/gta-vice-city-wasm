@@ -1,9 +1,6 @@
 
 (function() {
-    // Touch device detection
-    const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    const isTouch = isMobile && window.matchMedia('(pointer: coarse)').matches;
-    
+    // isTouch comes from game.js
     const style = document.createElement('style');
     style.textContent = `
         #cheat-engine-ui {

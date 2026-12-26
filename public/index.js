@@ -24,7 +24,10 @@
                 s.src = modules[i];
                 s.async = false; // Ensure order
                 s.onload = function() { loadNext(i + 1); };
-                s.onerror = function() { console.error('Failed to load module: ' + modules[i]); };
+                s.onerror = function() {
+                    console.error('Failed to load module: ' + modules[i]);
+                    showLaunchError(t('errors.scriptLoad', { file: modules[i].split('/').pop() }));
+                };
                 document.body.appendChild(s);
             }
         };

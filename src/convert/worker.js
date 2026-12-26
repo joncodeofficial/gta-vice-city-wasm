@@ -19,6 +19,8 @@ import { folderSource, zipSource, ZipError } from "./sources.js";
 const BASE = import.meta.env.BASE_URL;
 // Bigger files are not hashed (it needs them in memory).
 const HASH_LIMIT = 32 * 1024 * 1024;
+// A bit under the real size (about 1.2 GB), to never refuse one that fits.
+const MIN_QUOTA = 1.1e9;
 
 class ImportError extends Error {
   constructor(code, details = {}) {
@@ -92,6 +94,10 @@ function writer(root) {
 
 async function run(message) {
   const post = (m) => self.postMessage(m);
+  // The quota, not what is left of it: an import replaces the previous one.
+  const { quota } = (await navigator.storage.estimate?.().catch(() => null)) ?? {};
+  if (quota && quota < MIN_QUOTA) throw new ImportError("storage");
+
   const root = await navigator.storage.getDirectory();
   await removeEntry(root, IMPORT_TMP);
   const tmp = await root.getDirectoryHandle(IMPORT_TMP, { create: true });

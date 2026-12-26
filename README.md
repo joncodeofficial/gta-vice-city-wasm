@@ -45,7 +45,7 @@ Before pressing Start, you can add your own saved games and character skins from
 - Once in game, open *Options → Player Skin Setup*, pick your skin and leave the menu to put it on.
 - Skins only change Tommy's everyday outfit.
 
-If your download is a `.rar` or `.7z`, unpack it first. *Reset game data* also deletes your saves and skins.
+If your download is a `.rar` or `.7z`, unpack it first. *Delete game* removes only the imported game files; your saves and skins are kept.
 
 ## Requirements
 
