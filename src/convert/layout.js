@@ -1,4 +1,4 @@
-// OPFS layout of an import. public/game.js and sw.js repeat these paths.
+// OPFS layout of an import. public/sw.js repeats these paths.
 
 // Bump when the layout changes, to force a new import.
 export const OPFS_VERSION = "v5";

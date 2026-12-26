@@ -1,6 +1,6 @@
 
 (function() {
-    // isTouch comes from game.js
+    // isTouch comes from src/game/launch.js
     const style = document.createElement('style');
     style.textContent = `
         #cheat-engine-ui {

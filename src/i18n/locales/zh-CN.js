@@ -143,7 +143,6 @@ export default {
   },
   config: {
     cheats: "作弊（F3）",
-    fullscreen: "全屏",
     maxFps: "最大 FPS：",
     unlimited: "（0 = 不限制）",
   },

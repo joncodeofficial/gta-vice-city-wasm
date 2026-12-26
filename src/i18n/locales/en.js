@@ -149,7 +149,6 @@ export default {
   },
   config: {
     cheats: "Cheats (F3)",
-    fullscreen: "Fullscreen",
     maxFps: "Max FPS:",
     unlimited: "(0 = unlimited)",
   },

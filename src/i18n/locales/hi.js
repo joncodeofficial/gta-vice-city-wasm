@@ -146,7 +146,6 @@ export default {
   },
   config: {
     cheats: "चीट्स (F3)",
-    fullscreen: "फ़ुलस्क्रीन",
     maxFps: "अधिकतम FPS:",
     unlimited: "(0 = असीमित)",
   },

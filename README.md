@@ -4,7 +4,7 @@ Play GTA: Vice City right in your browser. Nothing to install: the game runs on 
 
 [![Open in your browser](https://img.shields.io/badge/-open%20in%20your%20browser-0098d4?style=for-the-badge)](https://joncodeofficial.github.io/gta-vice-city-wasm/)
 
-![GTA: Vice City running in the browser, with a custom Spider-Man skin](public/demo.webp)
+![GTA: Vice City running in the browser, with a custom Spider-Man skin](docs/demo.webp)
 
 You need GTA: Vice City for PC installed on your computer — see [How it works](#how-it-works). Game files are not provided here.
 
@@ -67,6 +67,26 @@ To test the conversion outside the browser, run it on an install folder:
 ```bash
 node scripts/convert-pc.mjs "<path to GTA Vice City>" out/
 ```
+
+## Project structure
+
+```
+src/
+  main.js      starts the page
+  setup/       import screen, OPFS checks, Service Worker registration
+  convert/     converts a PC install to engine files (Web Worker)
+  userdata/    saves and skins panels
+  input/       controllers and touch controls
+  game/        settings, loading screen and engine launch
+  i18n/        translations
+public/        served as is
+  engine/      WASM engine and its Emscripten scripts
+  revc/        files from the reVC project
+  icons/
+  sw.js        serves the imported game; must stay at the root to cover the whole page
+```
+
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org); a git hook checks them.
 
 ## Tech stack
 

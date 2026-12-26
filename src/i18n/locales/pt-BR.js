@@ -146,7 +146,6 @@ export default {
   },
   config: {
     cheats: "Trapaças (F3)",
-    fullscreen: "Tela cheia",
     maxFps: "FPS máximo:",
     unlimited: "(0 = ilimitado)",
   },
