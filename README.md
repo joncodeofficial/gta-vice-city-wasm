@@ -83,7 +83,7 @@ public/        served as is
   engine/      WASM engine and its Emscripten scripts
   revc/        files from the reVC project
   icons/
-  sw.js        serves the imported game; must stay at the root to cover the whole page
+  sw.js        serves the imported game, and the app offline; must stay at the root to cover the whole page
 ```
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org); a git hook checks them.
@@ -93,7 +93,7 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 - **Vite** — dev server and build tool
 - **WebAssembly** — game engine compiled from C++ via Emscripten
 - **OPFS** (Origin Private File System) — stores the converted game data locally in the browser
-- **Service Worker** — intercepts fetch requests to serve game files from OPFS
+- **Service Worker** — intercepts fetch requests to serve game files from OPFS, and keeps a copy of the app to run offline
 - **Web Worker** — converts the game install off the main thread (`src/convert/`, MP3 encoding with [lamejs](https://github.com/zhuker/lamejs))
 
 ## Credits

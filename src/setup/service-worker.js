@@ -1,27 +1,15 @@
-// Registers sw.js, which serves the imported game files.
+// Registers sw.js, which serves the imported game files and the app offline.
 
 const BASE = import.meta.env.BASE_URL;
 
-function isLocalDevEnvironment() {
-  return (
-    window.location.protocol === "file:" ||
-    window.location.hostname === "localhost" ||
-    window.location.hostname === "127.0.0.1"
-  );
-}
-
 async function clearDevelopmentServiceWorkers() {
-  if (!("serviceWorker" in navigator) || !isLocalDevEnvironment()) {
-    return;
-  }
-
   const registrations = await navigator.serviceWorker.getRegistrations();
   await Promise.all(registrations.map((registration) => registration.unregister()));
 }
 
 // Returns false when the page is reloading to come under its control.
 export async function registerServiceWorker() {
-  if (isLocalDevEnvironment()) {
+  if (import.meta.env.DEV) {
     console.log("[setup] local dev detected, refreshing SW registration");
     await clearDevelopmentServiceWorkers();
   }

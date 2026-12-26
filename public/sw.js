@@ -1,7 +1,9 @@
 const OPFS_MARKER = '_game_ready';
 
-// Request types that make up the app itself; game data is served from OPFS.
-const REVALIDATED_DESTINATIONS = new Set(['document', 'script', 'style', 'worker', 'manifest']);
+// Every file the app needs to run offline: { path: content hash }. `vite build`
+// fills it in (vite.config.js); it stays empty in development.
+const APP_FILES = {};
+const APP_CACHE = 'app';
 
 const CONTENT_TYPES = new Map([
     ['.wasm', 'application/wasm'],
@@ -32,8 +34,57 @@ const CONTENT_TYPES = new Map([
     ['.bin', 'application/octet-stream'],
 ]);
 
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+// The hash in the URL makes each cached copy belong to one version of a file,
+// and gets it past any older copy in the HTTP or CDN caches.
+const cacheUrl = (path) => new URL(`${path}?h=${APP_FILES[path]}`, self.registration.scope).href;
+
+// Installing fails unless every file is stored, so the previous version keeps
+// working offline until the new one is complete. Unchanged files are kept.
+async function storeApp() {
+    const cache = await caches.open(APP_CACHE);
+    await Promise.all(Object.keys(APP_FILES).map(async (path) => {
+        const url = cacheUrl(path);
+        if (!(await cache.match(url))) await cache.add(url);
+    }));
+}
+
+async function removeOldFiles() {
+    const cache = await caches.open(APP_CACHE);
+    const current = new Set(Object.keys(APP_FILES).map(cacheUrl));
+    for (const request of await cache.keys()) {
+        if (!current.has(request.url)) await cache.delete(request);
+    }
+}
+
+self.addEventListener('install', (event) => {
+    self.skipWaiting();
+    event.waitUntil(storeApp());
+});
+self.addEventListener('activate', (event) => {
+    event.waitUntil(removeOldFiles().then(() => self.clients.claim()));
+});
+
+// The APP_FILES entry a URL asks for, or undefined.
+function appFile(url) {
+    const scope = new URL(self.registration.scope);
+    if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return undefined;
+    const path = url.pathname.slice(scope.pathname.length) || 'index.html';
+    return Object.hasOwn(APP_FILES, path) ? path : undefined;
+}
+
+// Online, always checks with the server, so a deploy shows up at once (an
+// unchanged file costs a 304). Offline, uses the stored copy.
+async function serveApp(request, path) {
+    const stored = async () => (await caches.open(APP_CACHE)).match(cacheUrl(path));
+    try {
+        const response = await fetch(request, { cache: 'no-cache' });
+        return response.ok ? response : (await stored()) || response;
+    } catch (error) {
+        const copy = await stored();
+        if (copy) return copy;
+        throw error;
+    }
+}
 
 self.addEventListener('fetch', event => {
     const url = new URL(event.request.url);
@@ -44,18 +95,8 @@ self.addEventListener('fetch', event => {
         return;
     }
 
-    // GitHub Pages lets the browser reuse the page and its scripts for 10
-    // minutes without asking, so a deploy can be invisible for that long (or
-    // mix an old page with new files). Make the browser check with the server
-    // first: an unchanged file costs a 304, a changed one is fetched fresh.
-    if (event.request.method === 'GET' && url.origin === self.location.origin &&
-        REVALIDATED_DESTINATIONS.has(event.request.destination)) {
-        event.respondWith(
-            fetch(event.request, { cache: 'no-cache' })
-                // offline: fall back to whatever the browser still has
-                .catch(() => fetch(event.request, { cache: 'force-cache' }))
-        );
-    }
+    const appPath = event.request.method === 'GET' ? appFile(url) : undefined;
+    if (appPath) event.respondWith(serveApp(event.request, appPath));
 });
 
 function getContentType(filename) {
