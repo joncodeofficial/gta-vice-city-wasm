@@ -1,6 +1,7 @@
 var statusElement = document.getElementById("status");
 var progressElement = document.getElementById("progress");
 var spinnerElement = document.getElementById('spinner');
+const loadingScreen = document.querySelector('.loading-screen');
 var data_content;
 var wasm_content;
 
@@ -23,7 +24,9 @@ let cheatsEnabled = params.get('cheats') === "1" || configurableMode || (() => {
 })();
 let maxFPS = parseInt(params.get('max_fps')) || 0;
 
-const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+// iPads report a Mac user agent by default; no Mac has a touch screen.
+const isIPad = /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+const isMobile = isIPad || /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 let isTouch = isMobile && window.matchMedia('(pointer: coarse)').matches;
 
 document.body.dataset.isTouch = isTouch ? 1 : 0;
@@ -102,8 +105,40 @@ async function loadData() {
     return new Uint8Array(buffer.buffer);
 };
 
+// True once the engine's main() has returned to the browser.
+let gameRunning = false;
+let launchFailed = false;
+
+function showLoadingScreen() {
+    document.querySelector('.loader-container').style.display = 'flex';
+    loadingScreen.hidden = false;
+}
+
+// Puts an error on the loading screen, over the game if it is already showing.
+function showLaunchError(message) {
+    launchFailed = true;
+    window.onbeforeunload = null;
+    statusElement.textContent = message;
+    progressElement.hidden = true;
+    spinnerElement.hidden = true;
+    showLoadingScreen();
+}
+
+function failLaunch(error) {
+    console.error('[launch]', error);
+    showLaunchError(t("errors.generic", { message: error?.message || error }));
+}
+
 async function startGame(e) {
     e.stopPropagation();
+    try {
+        await launchGame();
+    } catch (error) {
+        failLaunch(error);
+    }
+}
+
+async function launchGame() {
     await window.vcController?.connect();
     await resumeAudioContexts();
 
@@ -115,18 +150,21 @@ async function startGame(e) {
     document.querySelector('.disclaimer').style.display = 'none';
     document.querySelector('.developed-by').style.display = 'none';
 
-    const loadingScreen = document.querySelector('.loading-screen');
+    // Without this the browser may delete the game and saves when space runs
+    // low. It can say no; the game works either way.
+    navigator.storage.persist?.().catch(() => {});
+
     document.querySelector('.click-to-play').style.display = 'none';
-    document.querySelector('.loader-container').style.display = "flex";
-    loadingScreen.hidden = false;
+    showLoadingScreen();
 
     await window.vcUserData?.prepareLaunch();
     const dataBuffer = await loadData();
-    loadingScreen.hidden = true;
-    loadGame(dataBuffer);
+    // The loading screen stays until the engine calls mainCalled.
+    await loadGame(dataBuffer);
 }
 
 function setStatus(text) {
+    if (launchFailed) return;
     if (!text) {
         progressElement.hidden = true;
         spinnerElement.hidden = true;
@@ -136,7 +174,9 @@ function setStatus(text) {
     if (match) {
         const [current, total] = match.slice(2, 4).map(Number);
         const percent = (current / total * 100).toFixed(0);
-        statusElement.textContent = t("loader.downloadingPercent", { percent });
+        statusElement.textContent = text.startsWith("Downloading")
+            ? t("loader.downloadingPercent", { percent })
+            : t("setup.preparing");
         progressElement.value = current;
         progressElement.max = total;
         progressElement.hidden = false;
@@ -146,7 +186,8 @@ function setStatus(text) {
             progressBarFill.style.width = percent + '%';
         }
     } else {
-        statusElement.textContent = text;
+        // The engine's own messages ("Running...") are not translated.
+        statusElement.textContent = t("setup.preparing");
     }
 };
 
@@ -156,6 +197,7 @@ async function loadGame(data) {
     const gameIni = useClassicControls ? revc_ini.replace(/^Method=\d+$/m, 'Method=1') : revc_ini;
     var Module = {
         mainCalled: () => {
+            loadingScreen.hidden = true;
             try {
                 Module.FS.unlink("/vc-assets/local/revc.ini");
                 Module.FS.createDataFile("/vc-assets/local/revc.ini", 0, gameIni, gameIni.length);
@@ -174,7 +216,8 @@ async function loadGame(data) {
             }
         },
         preRun: [() => window.vcUserData?.installIntoFS(Module.FS)],
-        postRun: [],
+        postRun: [() => { gameRunning = true; }],
+        onAbort: failLaunch,
         print: (...args) => console.log(args.join(' ')),
         printErr: (...args) => console.error(args.join(' ')),
         getPreloadedPackage: () => {
@@ -183,7 +226,7 @@ async function loadGame(data) {
         canvas: function () {
             const canvas = document.getElementById('canvas');
             canvas.addEventListener('webglcontextlost', (e) => {
-                statusElement.textContent = t("loader.webglLost");
+                showLaunchError(t("loader.webglLost"));
                 e.preventDefault();
             });
             canvas.addEventListener('pointerdown', () => {
@@ -205,13 +248,20 @@ async function loadGame(data) {
         info,
         receiveInstance,
     ) => {
-        const wasm = await (await fetch(wasm_content ? wasm_content : "index.wasm")).arrayBuffer();
-        const module = await WebAssembly.instantiate(wasm, info);
+        let module;
+        try {
+            const response = await fetch(wasm_content);
+            if (!response.ok) throw new Error(`${response.status} ${response.url}`);
+            module = await WebAssembly.instantiate(await response.arrayBuffer(), info);
+        } catch (error) {
+            failLaunch(error);
+            return;
+        }
         return receiveInstance(module.instance, module);
     };
     window.onerror = (message) => {
-        Module.setStatus(t("errors.generic", { message }));
-        spinnerElement.hidden = true;
+        // Once the game runs, a stray script error must not cover it.
+        if (!gameRunning) failLaunch(message);
     };
     Module.arguments = window.location.search
         .slice(1)
@@ -228,6 +278,9 @@ async function loadGame(data) {
     script.async = true;
     script.addEventListener('load', () => {
         resumeAudioContexts();
+    });
+    script.addEventListener('error', () => {
+        showLaunchError(t("errors.scriptLoad", { file: 'index.js' }));
     });
     script.src = 'index.js';
     document.body.appendChild(script);
